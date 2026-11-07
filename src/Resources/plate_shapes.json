@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "plates": {
+    "Plate_Granit_SAPI_chest": {
+      "removeVanillaChildren": true,
+      "boxes": []
+    },
+    "Plate_Korund_chest": {
+      "removeVanillaChildren": true,
+      "boxes": []
+    }
+  }
+}
