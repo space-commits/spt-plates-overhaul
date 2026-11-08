@@ -121,6 +121,9 @@ namespace PlatesOverhaul.Patches
     // Logs every shot that reaches a player or bot (Player.ApplyShot, called by BodyPartCollider/ArmorPlateCollider.ApplyHit):
     // victim, shooter, hit collider, body part, collider zone, plate, damage before/after armour, penetration, blocked/deflected,
     // the armour items that matched the hit (with durability after), and the body part's health after.
+    // fire = BallisticsCalculator fire index (one per round fired; fragments/ricochets of a round share it), frag = fragment index,
+    // so two lines with different fire indexes are two bullets. The worn armour that did NOT match is listed with its zones and
+    // plate mask, to show why it wasn't involved. ammoArmorDmg is the ammo's armour-damage stat, not damage dealt.
     // The prefix captures the values before armour; the postfix reads damageInfo after ProceedDamageThroughArmor changed it.
     // Not called for ClientPlayer (its override doesn't call base), so observed/Fika players aren't logged.
     public class PlayerApplyShotPatch : ModulePatch
@@ -139,7 +142,7 @@ namespace PlatesOverhaul.Patches
         }
 
         [PatchPostfix]
-        private static void PatchPostfix(Player __instance, DamageInfo damageInfo, EBodyPart bodyPartType, EBodyPartColliderType colliderType, EArmorPlateCollider armorPlateCollider, PlayerHitInfo __result, Vector2 __state)
+        private static void PatchPostfix(Player __instance, DamageInfo damageInfo, EBodyPart bodyPartType, EBodyPartColliderType colliderType, EArmorPlateCollider armorPlateCollider, ShotId shotId, PlayerHitInfo __result, Vector2 __state)
         {
             if (!PluginConfig.EnableDiagnostics.Value) return;
 
@@ -148,7 +151,7 @@ namespace PlatesOverhaul.Patches
             string plate = armorPlateCollider == 0 ? "none" : armorPlateCollider.ToString();
 
             var sb = new StringBuilder();
-            sb.Append($"[Diag] Shot {PlateDump.Describe(__instance)} by {shooter}: type={damageInfo.DamageType} collider='{collider}' part={bodyPartType} zone={colliderType} plate={plate} forward={damageInfo.IsForwardHit}");
+            sb.Append($"[Diag] Shot fire={damageInfo.FireIndex} frag={shotId._fragmentIndex} frame={Time.frameCount} {PlateDump.Describe(__instance)} by {shooter}: type={damageInfo.DamageType} collider='{collider}' part={bodyPartType} zone={colliderType} plate={plate} forward={damageInfo.IsForwardHit} point={PlateDump.F(damageInfo.HitPoint)}");
 
             if (__result == null)
             {
@@ -158,21 +161,28 @@ namespace PlatesOverhaul.Patches
                 return;
             }
 
-            sb.Append($" weapon={(damageInfo.Weapon != null ? damageInfo.Weapon.LocalizedShortName() : "<none>")} pen={__state.y:F1} dmgIn={__state.x:F1} dmgOut={damageInfo.Damage:F1} armorDmg={damageInfo.ArmorDamage:F1}");
+            sb.Append($" weapon={(damageInfo.Weapon != null ? damageInfo.Weapon.LocalizedShortName() : "<none>")} pen={__state.y:F1} dmgIn={__state.x:F1} dmgOut={damageInfo.Damage:F1} ammoArmorDmg={damageInfo.ArmorDamage:F2}");
             sb.Append($" blocked={damageInfo.BlockedBy != null} deflected={damageInfo.DeflectedBy != null} material={__result.Material}");
 
+            // Same list and match test EFT uses in ProceedDamageThroughArmor (includes soft armour inserts in vest slots).
             _armor.Clear();
             __instance.Inventory.GetPutOnArmorsNonAlloc(_armor);
+            var unmatched = new StringBuilder();
             sb.Append(" armor=[");
             bool first = true;
             foreach (ArmorComponent armor in _armor)
             {
-                if (!armor.ShotMatches(colliderType, armorPlateCollider)) continue;
+                if (!armor.ShotMatches(colliderType, armorPlateCollider))
+                {
+                    if (unmatched.Length > 0) unmatched.Append(", ");
+                    unmatched.Append($"{armor.Item.LocalizedShortName()} zones({string.Join("/", armor.ArmorColliders)}) plates({(short)armor.ArmorPlateCollidersMask})");
+                    continue;
+                }
                 if (!first) sb.Append(", ");
                 first = false;
                 sb.Append($"{armor.Item.LocalizedShortName()} class {armor.ArmorClass} dur {armor.Repairable.Durability:F1}/{armor.Repairable.MaxDurability:F0}");
             }
-            sb.Append(']');
+            sb.Append($"] notMatched=[{unmatched}]");
             _armor.Clear();
 
             if (__instance.HealthController != null)
@@ -182,6 +192,38 @@ namespace PlatesOverhaul.Patches
             }
 
             Logger.LogInfo(sb.ToString());
+        }
+    }
+
+    // One line per armour piece that actually processes a hit (ArmorComponent.ApplyDamage, called from
+    // Player.ProceedDamageThroughArmor for each matching piece until one blocks; later matches only scale Damage by BluntThroughput
+    // and aren't logged here). Logged before the [Diag] Shot line of the same hit (same fire index).
+    public class ArmorApplyDamagePatch : ModulePatch
+    {
+        protected override MethodBase GetTargetMethod()
+        {
+            return AccessTools.Method(typeof(ArmorComponent), nameof(ArmorComponent.ApplyDamage));
+        }
+
+        [PatchPrefix]
+        private static void PatchPrefix(ArmorComponent __instance, ref DamageInfo damageInfo, out Vector3 __state)
+        {
+            __state = new Vector3(damageInfo.Damage, damageInfo.PenetrationPower, __instance.Repairable.Durability);
+        }
+
+        [PatchPostfix]
+        private static void PatchPostfix(ArmorComponent __instance, ref DamageInfo damageInfo, EBodyPartColliderType colliderType, EArmorPlateCollider armorPlateCollider, float __result, Vector3 __state)
+        {
+            if (!PluginConfig.EnableDiagnostics.Value) return;
+
+            string id = __instance.Item.Id;
+            bool blockedHere = damageInfo.BlockedBy == id;
+            bool deflectedHere = damageInfo.DeflectedBy == id;
+            string plate = armorPlateCollider == 0 ? "none" : armorPlateCollider.ToString();
+
+            Logger.LogInfo($"[Diag]   Armor fire={damageInfo.FireIndex} {__instance.Item.LocalizedShortName()} class {__instance.ArmorClass} ({__instance.Template.ArmorType}, {__instance.Material}) zone={colliderType} plate={plate}: " +
+                $"{(blockedHere ? "BLOCKED" : deflectedHere ? "DEFLECTED" : "penetrated")} dmg {__state.x:F1}->{damageInfo.Damage:F1} pen {__state.y:F1}->{damageInfo.PenetrationPower:F1} " +
+                $"dur {__state.z:F1}->{__instance.Repairable.Durability:F1}/{__instance.Repairable.MaxDurability:F0} (returned {__result:F2})");
         }
     }
 

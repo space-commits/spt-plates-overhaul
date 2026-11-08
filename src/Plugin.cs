@@ -35,6 +35,7 @@ namespace PlatesOverhaul
             new SetArmorPlateCollidersStatePatch().Enable();
             new PlateApplyHitPatch().Enable();
             new PlayerApplyShotPatch().Enable();
+            new ArmorApplyDamagePatch().Enable();
             new KnifeAllCollidersNotYoursPatch().Enable();
 
             //Plate shapes + debug visualisation

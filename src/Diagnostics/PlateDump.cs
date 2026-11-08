@@ -137,6 +137,6 @@ namespace PlatesOverhaul.Diagnostics
             return d;
         }
 
-        private static string F(Vector3 v) => $"({v.x:F4}, {v.y:F4}, {v.z:F4})";
+        public static string F(Vector3 v) => $"({v.x:F4}, {v.y:F4}, {v.z:F4})";
     }
 }

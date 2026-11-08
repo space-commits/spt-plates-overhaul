@@ -14,7 +14,17 @@ namespace PlatesOverhaul.Shapes
 
         public static Dictionary<EArmorPlateCollider, PlateShape> Shapes { get; private set; } = new Dictionary<EArmorPlateCollider, PlateShape>();
 
-        public static string FilePath => Path.Combine(Path.GetDirectoryName(typeof(Plugin).Assembly.Location), FileName);
+        public static string PluginDirectory => Path.GetDirectoryName(typeof(Plugin).Assembly.Location) ?? string.Empty;
+
+        // The editor's "Shapes File Directory" if set, else the plugin folder.
+        public static string FilePath
+        {
+            get
+            {
+                string directory = PlateShapeEditor.FileDirectory.Trim().Trim('"');
+                return Path.Combine(string.IsNullOrWhiteSpace(directory) ? PluginDirectory : directory, FileName);
+            }
+        }
 
         public static void Load()
         {
@@ -68,8 +78,9 @@ namespace PlatesOverhaul.Shapes
             string path = FilePath;
             try
             {
+                Directory.CreateDirectory(Path.GetDirectoryName(path) ?? string.Empty);
                 File.WriteAllText(path, JsonConvert.SerializeObject(file, Formatting.Indented));
-                Plugin.Log.LogInfo($"Plate shapes saved to {path}. Copy it to src/Resources/{FileName} before rebuilding, or the build overwrites it.");
+                Plugin.Log.LogInfo($"Plate shapes saved to {path}.");
             }
             catch (Exception e)
             {

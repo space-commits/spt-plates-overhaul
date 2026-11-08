@@ -15,6 +15,7 @@ namespace PlatesOverhaul.Shapes
         private const int MaxBoxes = 16;
 
 #pragma warning disable CS8618
+        private static ConfigEntry<string> _fileDirectory;
         private static ConfigEntry<bool> _enabled;
         private static ConfigEntry<string> _plateType;
         private static ConfigEntry<int> _boxIndex;
@@ -29,6 +30,9 @@ namespace PlatesOverhaul.Shapes
 
         public static bool Enabled => _enabled != null && _enabled.Value;
 
+        // Directory plate_shapes.json is loaded from and saved to; blank = plugin folder (same convention as common lib's curve file path).
+        public static string FileDirectory => _fileDirectory?.Value ?? string.Empty;
+
         public static EArmorPlateCollider SelectedType =>
             Enum.TryParse(_plateType.Value, out EArmorPlateCollider type) ? type : EArmorPlateCollider.Plate_Granit_SAPI_chest;
 
@@ -39,6 +43,8 @@ namespace PlatesOverhaul.Shapes
         public static void Bind(ConfigFile config)
         {
             int order = 100;
+
+            _fileDirectory = config.Bind(Section, "Shapes File Directory", "", Desc("Folder plate_shapes.json is loaded from and saved to. Leave blank for the plugin folder. Set it to the project's src\\Resources folder so saves go straight into the source file (builds then deploy it). Press Reload From File after changing it.", order + 1));
 
             _enabled = config.Bind(Section, "Enable Shape Editor", false, Desc("Dev only. Enables every entry in this section and turns plate gizmos on. The selected box is drawn magenta.", order--));
             _enabled.SettingChanged += (_, _) =>
@@ -73,7 +79,7 @@ namespace PlatesOverhaul.Shapes
             BindButton("Add Box", "Adds a box to the selected type and selects it: a copy of the selected box offset 2 cm, or of the vanilla main box if the type has none.", AddBox, ref order);
             BindButton("Delete Box", "Deletes the selected box. Deleting the last one brings back the vanilla main box.", DeleteBox, ref order);
             BindButton("Reload From File", "Reloads plate_shapes.json and rebuilds every plate.", Reload, ref order);
-            BindButton("Save To File", "Writes the current shapes to plate_shapes.json next to the dll. Copy it to src/Resources before rebuilding.", PlateShapeStore.Save, ref order);
+            BindButton("Save To File", "Writes the current shapes to plate_shapes.json in the Shapes File Directory (plugin folder if blank; a build overwrites that copy).", PlateShapeStore.Save, ref order);
 
             ConfigEntry<float>[] BindVector(string label, float min, float max, float fallback, Func<BoxShape, float[]> field, string description, ref int o)
             {
