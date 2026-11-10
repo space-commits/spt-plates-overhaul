@@ -121,7 +121,7 @@ namespace PlatesOverhaul.Diagnostics
 
             if (isCustom && PlateShapeEditor.IsSelected(plateType, index)) return new Color(1f, 0f, 1f, 0.6f);
 
-            if (type.Contains("_chest"))
+            if (type.Contains("_chest") || type.EndsWith("_front"))
             {
                 if (isMain || isCustom) return new Color(1f, 0f, 0f, Alpha);
                 switch (box.name.ToLowerInvariant())

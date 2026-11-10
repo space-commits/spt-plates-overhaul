@@ -22,6 +22,10 @@ namespace PlatesOverhaul
             Log = Logger;
 
             PluginConfig.InitConfigBindings(Config);
+            if (!CustomPlates.PrepatcherInstalled)
+            {
+                Log.LogWarning("spt-plates-overhaul-prepatch.dll is not in BepInEx/patchers: the custom plate types are not real EArmorPlateCollider members, so the game will not accept them by name.");
+            }
             PlateShapeStore.Load();
 
             EnablePatches();

@@ -87,6 +87,11 @@
     <ProjectReference Include="..\spt-realism-common-lib\spt-realism-common-lib.csproj" />
   </ItemGroup>
 
+  <!-- Custom plate type names/values, shared with the prepatcher (which owns the file). -->
+  <ItemGroup>
+    <Compile Include="..\spt-plates-overhaul-prepatch\src\PlateTypes.cs" Link="src\Shared\PlateTypes.cs" />
+  </ItemGroup>
+
   <ItemGroup>
     <Content Include="src\Resources\plate_shapes.json">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>

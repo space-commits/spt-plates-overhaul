@@ -72,7 +72,18 @@ namespace PlatesOverhaul.Shapes
             var file = new PlateShapeFile();
             foreach (KeyValuePair<EArmorPlateCollider, PlateShape> entry in Shapes.OrderBy(e => (short)e.Key))
             {
-                file.plates[entry.Key.ToString()] = entry.Value;
+                // Rounded copy so the file stays readable; the in-memory shapes keep full precision.
+                file.plates[entry.Key.ToString()] = new PlateShape
+                {
+                    removeVanillaChildren = entry.Value.removeVanillaChildren,
+                    boxes = entry.Value.boxes.Select(box => new BoxShape
+                    {
+                        name = box.name,
+                        position = Round(box.position),
+                        rotation = Round(box.rotation),
+                        size = Round(box.size)
+                    }).ToList()
+                };
             }
 
             string path = FilePath;
@@ -106,6 +117,8 @@ namespace PlatesOverhaul.Shapes
             if (!valid) Plugin.Log.LogWarning($"Plate shapes: invalid box '{box?.name}' on {type} (needs 3-component position/rotation/size, size > 0), skipped.");
             return valid;
         }
+
+        private static float[] Round(float[] v) => v.Select(c => (float)Math.Round(c, 5)).ToArray();
 
         private static bool IsVector(float[]? v) => v != null && v.Length == 3 && v.All(c => !float.IsNaN(c) && !float.IsInfinity(c));
     }

@@ -8,13 +8,28 @@ using System.Reflection;
 
 namespace PlatesOverhaul.Patches
 {
-    // Builds the custom plate shapes for every player (local and bots) once their hit colliders are set up, then draws
-    // the gizmos so they show the final boxes. Kept apart from the diagnostic SetupHitCollidersPatch.
+    // Creates the custom plate types first (prefix), then builds the custom plate shapes for every player (local and bots)
+    // once their hit colliders are set up, then draws the gizmos so they show the final boxes. Kept apart from the
+    // diagnostic SetupHitCollidersPatch.
     public class PlateSetupPatch : ModulePatch
     {
         protected override MethodBase GetTargetMethod()
         {
             return AccessTools.Method(typeof(Player), nameof(Player.SetupHitColliders));
+        }
+
+        // Before vanilla setup, so the custom plate clones get their bridge, profile ID and layers from it.
+        [PatchPrefix]
+        private static void PatchPrefix(Player __instance)
+        {
+            try
+            {
+                CustomPlates.Create(__instance);
+            }
+            catch (Exception e)
+            {
+                Logger.LogError($"Custom plates could not be created on {__instance?.ProfileId}: {e}");
+            }
         }
 
         [PatchPostfix]
