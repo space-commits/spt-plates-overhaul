@@ -1,5 +1,6 @@
 using EFT;
-using PlatesOverhaul.Shared;
+using RealismCommonLib.ItemStats;
+using RealismCommonLib.Schema;
 using System;
 using System.Linq;
 using UnityEngine;
@@ -7,7 +8,7 @@ using Object = UnityEngine.Object;
 
 namespace PlatesOverhaul.Shapes
 {
-    // Creates the plate GameObjects for the custom plate types (added to EArmorPlateCollider by spt-plates-overhaul-prepatch).
+    // Creates the plate GameObjects for the custom plate types (added to EArmorPlateCollider by the common-lib prepatcher).
     // The body prefab only has the 12 vanilla plates, so each custom type is a clone of a vanilla plate, made in a
     // Player.SetupHitColliders prefix (docs/implementation-plans/New-Plate-Types.md, step 3):
     // - The clone keeps the base plate's bone, local transform, ballistic values, BodyPartType/BodyPartColliderType and
@@ -21,13 +22,25 @@ namespace PlatesOverhaul.Shapes
         // Custom type -> vanilla plate it is cloned from.
         private static readonly (EArmorPlateCollider Type, EArmorPlateCollider Base)[] Clones =
         {
-            ((EArmorPlateCollider)PlateTypes.Plate_Granit_SAPI_chest_low, EArmorPlateCollider.Plate_Granit_SAPI_chest),
-            ((EArmorPlateCollider)PlateTypes.Plate_6B13_front, EArmorPlateCollider.Plate_Korund_chest),
-            ((EArmorPlateCollider)PlateTypes.Plate_Korund_back, EArmorPlateCollider.Plate_Granit_SAPI_back),
+            (EArmorPlateCollider.Plate_Granit_SAPI_chest_low, EArmorPlateCollider.Plate_Granit_SAPI_chest),
+            (EArmorPlateCollider.Plate_6B13_front, EArmorPlateCollider.Plate_Korund_chest),
+            (EArmorPlateCollider.Plate_Korund_back, EArmorPlateCollider.Plate_Granit_SAPI_back),
         };
 
+        // Enum constants compile to numbers, so the code above runs without the prepatcher too; only names would be missing.
         public static bool PrepatcherInstalled =>
-            PlateTypes.All.All(t => Enum.IsDefined(typeof(EArmorPlateCollider), (EArmorPlateCollider)t.Value));
+            ArmorPlateColliderTypes.All.All(t => Enum.IsDefined(typeof(EArmorPlateCollider), (EArmorPlateCollider)t.Value));
+
+        // Zone tooltip labels ("Armor Zone <type>"): each custom type shows its source plate's vanilla label.
+        public static void AddZoneLabels()
+        {
+            foreach ((EArmorPlateCollider type, EArmorPlateCollider baseType) in Clones)
+            {
+                RealismLocales.AddAlias(ZoneLocalePrefix + Name(type), ZoneLocalePrefix + baseType);
+            }
+        }
+
+        private const string ZoneLocalePrefix = "Armor Zone ";
 
         public static void Create(Player player)
         {
@@ -78,6 +91,6 @@ namespace PlatesOverhaul.Shapes
 
         // The enum name with the prepatcher installed; the table name otherwise (ToString would give the number).
         private static string Name(EArmorPlateCollider type) =>
-            PlateTypes.All.FirstOrDefault(t => t.Value == (short)type).Name ?? type.ToString();
+            ArmorPlateColliderTypes.All.FirstOrDefault(t => t.Value == (short)type).Name ?? type.ToString();
     }
 }
