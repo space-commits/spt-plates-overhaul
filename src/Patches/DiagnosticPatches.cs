@@ -64,6 +64,7 @@ namespace PlatesOverhaul.Patches
             if (fullDump || PluginConfig.DumpAllBots.Value)
             {
                 Logger.LogInfo(PlateDump.DumpPlates(__instance));
+                Logger.LogInfo(PlateDump.DumpBodyParts(__instance));
             }
         }
     }

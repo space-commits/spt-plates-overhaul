@@ -145,7 +145,7 @@ namespace PlatesOverhaul.Shapes
             if (plate.Collider != null) plate.Collider.enabled = true;
         }
 
-        private static IEnumerable<Player> AlivePlayers()
+        public static IEnumerable<Player> AlivePlayers()
         {
             GameWorld gameWorld = Singleton<GameWorld>.Instance;
             if (gameWorld == null || gameWorld.AllAlivePlayersList == null) yield break;

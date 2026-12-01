@@ -8,8 +8,8 @@ using System.Reflection;
 
 namespace PlatesOverhaul.Patches
 {
-    // Creates the custom plate types first (prefix), then builds the custom plate shapes for every player (local and bots)
-    // once their hit colliders are set up, then draws the gizmos so they show the final boxes. Kept apart from the
+    // Creates the custom plate types first (prefix), then builds the custom plate and armpit shapes for every player (local
+    // and bots) once their hit colliders are set up, then draws the gizmos so they show the final boxes. Kept apart from the
     // diagnostic SetupHitCollidersPatch.
     public class PlateSetupPatch : ModulePatch
     {
@@ -43,6 +43,15 @@ namespace PlatesOverhaul.Patches
             catch (Exception e)
             {
                 Logger.LogError($"Plate shapes could not be applied to {__instance?.ProfileId}: {e}");
+            }
+
+            try
+            {
+                BodyPartShapeBuilder.Apply(__instance!);
+            }
+            catch (Exception e)
+            {
+                Logger.LogError($"Body part shapes could not be applied to {__instance?.ProfileId}: {e}");
             }
 
             if (PluginConfig.ShowPlateGizmos.Value) PlateGizmos.Draw(__instance!);

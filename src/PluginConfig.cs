@@ -23,7 +23,7 @@ namespace PlatesOverhaul
                 new ConfigDescription("Full plate collider dump for every bot instead of only the first one."));
 
             ShowPlateGizmos = config.Bind(debug, "Show Plate Gizmos", false,
-                new ConfigDescription("Draws every plate box collider as a coloured cube on the local player and bots. Chest main red, Left yellow, Right cyan, Top white, back blue, side high green, side low orange."));
+                new ConfigDescription("Draws every plate box collider as a coloured cube on the local player and bots, plus the armpit hitboxes (which soft armour never covers). Chest main red, Left yellow, Right cyan, Top white, back blue, side high green, side low orange, left armpit teal, right armpit olive."));
             ShowPlateGizmos.SettingChanged += (_, _) =>
             {
                 if (ShowPlateGizmos.Value) PlateGizmos.DrawAllAlive();

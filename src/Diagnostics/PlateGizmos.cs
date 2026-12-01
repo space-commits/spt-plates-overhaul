@@ -33,6 +33,8 @@ namespace PlatesOverhaul.Diagnostics
             var cubes = new List<GameObject>();
             _gizmos[player] = cubes;
 
+            DrawBodyParts(player.PlayerBones!, cubes);
+
             foreach (ArmorPlateCollider plate in plates)
             {
                 if (plate == null) continue;
@@ -53,6 +55,36 @@ namespace PlatesOverhaul.Diagnostics
                         Shader? shader = cube.GetComponent<Renderer>().sharedMaterial?.shader;
                         Plugin.Log.LogInfo($"Plate gizmo shader: {(shader != null ? shader.name : "<none>")}");
                     }
+                }
+            }
+        }
+
+        // Armpit hitboxes (and any body part with shape data): our boxes if it has any, else the vanilla collider.
+        // Body parts stay active on a corpse, so these stay visible on bodies until the next redraw or toggle-off.
+        private static void DrawBodyParts(PlayerBones bones, List<GameObject> gizmos)
+        {
+            if (bones.BodyPartColliders == null) return;
+
+            foreach (BodyPartCollider part in bones.BodyPartColliders)
+            {
+                if (part == null || part is ArmorPlateCollider || !BodyPartShapeBuilder.IsDrawn(part.BodyPartColliderType)) continue;
+
+                foreach (Collider collider in BodyPartShapeBuilder.ActiveColliders(part))
+                {
+                    int index = BodyPartShapeBuilder.IndexOf(part, collider);
+                    Color color = index >= 0 && PlateShapeEditor.IsSelected(part.BodyPartColliderType, index)
+                        ? new Color(1f, 0f, 1f, 0.6f)
+                        : ColorFor(part.BodyPartColliderType);
+                    string name = part.BodyPartColliderType.ToString();
+
+                    GameObject? gizmo = collider switch
+                    {
+                        BoxCollider box => DebugGizmos.SingleObjects.VisualizeBoxCollider(box, name, color),
+                        CapsuleCollider capsule => DebugGizmos.SingleObjects.VisualizeCapsuleCollider(capsule, name, color),
+                        SphereCollider sphere => DebugGizmos.SingleObjects.VisualizeSphereCollider(sphere, name, color),
+                        _ => null
+                    };
+                    if (gizmo != null) gizmos.Add(gizmo);
                 }
             }
         }
@@ -107,6 +139,17 @@ namespace PlatesOverhaul.Diagnostics
             foreach (Player dead in _gizmos.Keys.Where(p => p == null).ToList())
             {
                 _gizmos.Remove(dead);
+            }
+        }
+
+        // Left armpit teal, right armpit olive, anything else grey.
+        private static Color ColorFor(EBodyPartColliderType part)
+        {
+            switch (part)
+            {
+                case EBodyPartColliderType.LeftSideChestUp: return new Color(0f, 0.6f, 0.6f, Alpha);
+                case EBodyPartColliderType.RightSideChestUp: return new Color(0.6f, 0.6f, 0f, Alpha);
+                default: return new Color(0.5f, 0.5f, 0.5f, Alpha);
             }
         }
 

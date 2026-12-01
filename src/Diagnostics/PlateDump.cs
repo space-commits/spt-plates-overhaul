@@ -1,5 +1,6 @@
 using EFT;
 using HarmonyLib;
+using PlatesOverhaul.Shapes;
 using System;
 using System.Text;
 using UnityEngine;
@@ -59,6 +60,40 @@ namespace PlatesOverhaul.Diagnostics
                 }
             }
 
+            return sb.ToString();
+        }
+
+        // Body-part (soft armour zone) colliders, for the armpit hitboxes: where each sits and what shape it is.
+        public static string DumpBodyParts(Player player)
+        {
+            var sb = new StringBuilder();
+            PlayerBones bones = player.PlayerBones;
+            BodyPartCollider[]? parts = bones?.BodyPartColliders;
+            sb.AppendLine($"=== Body part colliders for {Describe(player)}: {parts?.Length ?? 0} ===");
+            if (parts == null) return sb.ToString();
+
+            Transform root = player.gameObject.transform;
+            foreach (BodyPartCollider part in parts)
+            {
+                if (part == null)
+                {
+                    sb.AppendLine("  <null body part entry>");
+                    continue;
+                }
+
+                Transform t = part.transform;
+                Rigidbody? body = part.GetComponent<Rigidbody>();
+                sb.AppendLine($"  [{part.BodyPartColliderType}] {part.BodyPartType} GO '{part.name}' path={PathTo(t, root)} layer={LayerMask.LayerToName(part.gameObject.layer)}");
+                sb.AppendLine($"    local pos={F(t.localPosition)} rot(euler)={F(t.localEulerAngles)} lossyScale={F(t.lossyScale)} childCount={t.childCount} rigidbody={(body != null ? (body.isKinematic ? "kinematic" : "dynamic") : "none")}");
+                sb.AppendLine($"    ballistics: penLevel={part.PenetrationLevel} penChance={part.PenetrationChance} penDamageMod={part.penetrationDamageMod}");
+                sb.AppendLine($"    main Collider: {DescribeCollider(part.Collider, t)}");
+                foreach (Collider c in part.GetComponents<Collider>())
+                {
+                    if (c == part.Collider) continue;
+                    bool custom = BodyPartShapeBuilder.IndexOf(part, c) >= 0;
+                    sb.AppendLine($"    other collider on GO{(custom ? " (ours)" : "")}: {DescribeCollider(c, t)}");
+                }
+            }
             return sb.ToString();
         }
 
