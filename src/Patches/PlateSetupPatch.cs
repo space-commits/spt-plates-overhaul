@@ -54,7 +54,7 @@ namespace PlatesOverhaul.Patches
                 Logger.LogError($"Body part shapes could not be applied to {__instance?.ProfileId}: {e}");
             }
 
-            if (PluginConfig.ShowPlateGizmos.Value) PlateGizmos.Draw(__instance!);
+            if (PlateGizmos.AnyOn) PlateGizmos.Draw(__instance!);
         }
     }
 }

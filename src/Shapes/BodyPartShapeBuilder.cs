@@ -56,8 +56,6 @@ namespace PlatesOverhaul.Shapes
             foreach (Player player in PlateShapeBuilder.AlivePlayers()) Apply(player);
         }
 
-        public static bool IsDrawn(EBodyPartColliderType type) => EditableTypes.Contains(type) || PlateShapeStore.BodyPartShapes.ContainsKey(type);
-
         // What currently takes hits for this body part: our boxes if it has any, else the vanilla collider.
         public static IEnumerable<Collider> ActiveColliders(BodyPartCollider part)
         {

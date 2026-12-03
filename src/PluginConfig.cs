@@ -10,6 +10,7 @@ namespace PlatesOverhaul
         public static ConfigEntry<bool> EnableDiagnostics { get; set; }
         public static ConfigEntry<bool> DumpAllBots { get; set; }
         public static ConfigEntry<bool> ShowPlateGizmos { get; set; }
+        public static ConfigEntry<bool> ShowBodyPartGizmos { get; set; }
 #pragma warning restore CS8618
 
         public static void InitConfigBindings(ConfigFile config)
@@ -23,12 +24,12 @@ namespace PlatesOverhaul
                 new ConfigDescription("Full plate collider dump for every bot instead of only the first one."));
 
             ShowPlateGizmos = config.Bind(debug, "Show Plate Gizmos", false,
-                new ConfigDescription("Draws every plate box collider as a coloured cube on the local player and bots, plus the armpit hitboxes (which soft armour never covers). Chest main red, Left yellow, Right cyan, Top white, back blue, side high green, side low orange, left armpit teal, right armpit olive."));
-            ShowPlateGizmos.SettingChanged += (_, _) =>
-            {
-                if (ShowPlateGizmos.Value) PlateGizmos.DrawAllAlive();
-                else PlateGizmos.Clear();
-            };
+                new ConfigDescription("Draws every plate box collider as a coloured cube on the local player and bots. Chest main red, Left yellow, Right cyan, Top white, back blue, side high green, side low orange."));
+            ShowPlateGizmos.SettingChanged += (_, _) => PlateGizmos.Redraw();
+
+            ShowBodyPartGizmos = config.Bind(debug, "Show Body Part Gizmos", false,
+                new ConfigDescription("Draws every body-part hitbox (soft armour zones) on the local player and bots, including custom armpit boxes. Armpits teal (left) / olive (right), front torso brown, back navy, lower sides lime, neck light blue, head pink, arms tan, legs slate, pelvis grey. Stays on corpses until the next redraw."));
+            ShowBodyPartGizmos.SettingChanged += (_, _) => PlateGizmos.Redraw();
 
             PlateShapeEditor.Bind(config);
         }

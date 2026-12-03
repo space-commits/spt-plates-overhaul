@@ -54,13 +54,13 @@ namespace PlatesOverhaul.Shapes
 
             _fileDirectory = config.Bind(Section, "Shapes File Directory", "", Desc("Folder plate_shapes.json is loaded from and saved to. Leave blank for the plugin folder. Set it to the project's src\\Resources folder so saves go straight into the source file (builds then deploy it). Press Reload From File after changing it.", order + 1));
 
-            _enabled = config.Bind(Section, "Enable Shape Editor", false, Desc("Dev only. Enables every entry in this section and turns plate gizmos on. The selected box is drawn magenta.", order--));
+            _enabled = config.Bind(Section, "Enable Shape Editor", false, Desc("Dev only. Enables every entry in this section and turns on the gizmos for the selected target (plate or body part gizmos). The selected box is drawn magenta.", order--));
             _enabled.SettingChanged += (_, _) =>
             {
                 if (_enabled.Value)
                 {
                     LoadSelection();
-                    if (!PluginConfig.ShowPlateGizmos.Value) { PluginConfig.ShowPlateGizmos.Value = true; return; }
+                    ShowSelectionGizmos();
                 }
                 PlateGizmos.Redraw();
             };
@@ -130,7 +130,15 @@ namespace PlatesOverhaul.Shapes
         {
             if (!Enabled || _syncing) return;
             LoadSelection();
+            ShowSelectionGizmos();
             PlateGizmos.Redraw();
+        }
+
+        // Turns on the gizmo toggle the selected target needs (each toggle's handler redraws too, harmless for a dev tool).
+        private static void ShowSelectionGizmos()
+        {
+            if (SelectedBodyPart != null) PluginConfig.ShowBodyPartGizmos.Value = true;
+            else PluginConfig.ShowPlateGizmos.Value = true;
         }
 
         // Clamps the index and loads the selected type/box into the entries.

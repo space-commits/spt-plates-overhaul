@@ -768,5 +768,51 @@
         }
       ]
     }
+  },
+  "bodyParts": {
+    "LeftSideChestUp": {
+      "boxes": [
+        {
+          "name": "main",
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "size": [
+            0.1,
+            0.2,
+            0.015
+          ]
+        }
+      ]
+    },
+    "RightSideChestUp": {
+      "boxes": [
+        {
+          "name": "main",
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "size": [
+            0.1,
+            0.2,
+            0.015
+          ]
+        }
+      ]
+    }
   }
 }
