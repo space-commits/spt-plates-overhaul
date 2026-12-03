@@ -5,7 +5,6 @@ using EFT.InventoryLogic;
 using HarmonyLib;
 using PlatesOverhaul.Diagnostics;
 using SPT.Reflection.Patching;
-using System;
 using System.Collections.Generic;
 using System.Reflection;
 using System.Text;
@@ -13,91 +12,7 @@ using UnityEngine;
 
 namespace PlatesOverhaul.Patches
 {
-    // Diagnostic-only patches: they log, they never change behaviour.
-    // Each answers an open question in Realism/docs/Assembly/Armor-Plate-Colliders.md.
-
-    // Q: order of PlayerBones.Awake vs Player.SetupHitColliders (hashset filled before setup?).
-    public class PlayerBonesAwakePatch : ModulePatch
-    {
-        protected override MethodBase GetTargetMethod()
-        {
-            return AccessTools.Method(typeof(PlayerBones), nameof(PlayerBones.Awake));
-        }
-
-        [PatchPostfix]
-        private static void PatchPostfix(PlayerBones __instance)
-        {
-            if (!PluginConfig.EnableDiagnostics.Value) return;
-            Logger.LogInfo($"[Diag] PlayerBones.Awake id={__instance.GetInstanceID()} frame={Time.frameCount} plates={__instance.ArmorPlateColliders?.Length ?? 0} hashset={__instance.BodyPartCollidersHashSet.Count}");
-        }
-    }
-
-    // Q: prefab layout (parent bone, local transform, box size, child colliders, BodyPartType,
-    // ColliderCenter), plus who calls SetupHitColliders (stack trace, first call only).
-    public class SetupHitCollidersPatch : ModulePatch
-    {
-        private static bool _loggedStack;
-        private static bool _dumpedBot;
-
-        protected override MethodBase GetTargetMethod()
-        {
-            return AccessTools.Method(typeof(Player), nameof(Player.SetupHitColliders));
-        }
-
-        [PatchPostfix]
-        private static void PatchPostfix(Player __instance)
-        {
-            if (!PluginConfig.EnableDiagnostics.Value) return;
-
-            Logger.LogInfo($"[Diag] Player.SetupHitColliders {PlateDump.Describe(__instance)} frame={Time.frameCount} PlayerBones id={(__instance.PlayerBones != null ? __instance.PlayerBones.GetInstanceID() : 0)}");
-
-            if (!_loggedStack)
-            {
-                _loggedStack = true;
-                Logger.LogInfo($"[Diag] SetupHitColliders call stack:\n{Environment.StackTrace}");
-            }
-
-            // Full dump for the local player and the first bot (to check bots share the layout); one line for other bots.
-            bool fullDump = __instance.IsYourPlayer || !_dumpedBot;
-            if (!__instance.IsYourPlayer) _dumpedBot = true;
-
-            if (fullDump || PluginConfig.DumpAllBots.Value)
-            {
-                Logger.LogInfo(PlateDump.DumpPlates(__instance));
-                Logger.LogInfo(PlateDump.DumpBodyParts(__instance));
-            }
-        }
-    }
-
-    // Verifies activation: which plates the worn armour enables (local player only, logged on change).
-    public class SetArmorPlateCollidersStatePatch : ModulePatch
-    {
-        private static EArmorPlateCollider? _lastMask;
-
-        protected override MethodBase GetTargetMethod()
-        {
-            return AccessTools.Method(typeof(PlayerBones), nameof(PlayerBones.SetArmorPlateCollidersState));
-        }
-
-        [PatchPostfix]
-        private static void PatchPostfix(PlayerBones __instance, EArmorPlateCollider activeCollidersMask)
-        {
-            if (!PluginConfig.EnableDiagnostics.Value) return;
-
-            Player player = __instance.GetComponentInParent<Player>();
-            if (player == null || !player.IsYourPlayer) return;
-            if (_lastMask == activeCollidersMask) return;
-            _lastMask = activeCollidersMask;
-
-            var sb = new StringBuilder();
-            sb.Append($"[Diag] SetArmorPlateCollidersState LOCAL mask={(short)activeCollidersMask} ({activeCollidersMask}) active:");
-            foreach (ArmorPlateCollider plate in __instance.ArmorPlateColliders)
-            {
-                if (plate != null && plate.gameObject.activeSelf) sb.Append($" {plate.ArmorPlateColliderType}");
-            }
-            Logger.LogInfo(sb.ToString());
-        }
-    }
+    // Hit logging only: these patches log plate and player/bot hits, they never change behaviour.
 
     // Verifies hit resolution: which Collider was hit and which plate / body part it resolved to.
     // Logs BlockedBy/DeflectedBy directly: EFT's DamageInfo.Penetrated (BlockedBy == null || DeflectedBy == null) is true for almost every hit.
@@ -225,35 +140,6 @@ namespace PlatesOverhaul.Patches
             Logger.LogInfo($"[Diag]   Armor fire={damageInfo.FireIndex} {__instance.Item.LocalizedShortName()} class {__instance.ArmorClass} ({__instance.Template.ArmorType}, {__instance.Material}) zone={colliderType} plate={plate}: " +
                 $"{(blockedHere ? "BLOCKED" : deflectedHere ? "DEFLECTED" : "penetrated")} dmg {__state.x:F1}->{damageInfo.Damage:F1} pen {__state.y:F1}->{damageInfo.PenetrationPower:F1} " +
                 $"dur {__state.z:F1}->{__instance.Repairable.Durability:F1}/{__instance.Repairable.MaxDurability:F0} (returned {__result:F2})");
-        }
-    }
-
-    // Q: can a melee swing register on the owner's own plate colliders?
-    // AllCollidersNotYours only compares plate GameObjects, so an own child box would return true.
-    // Logs whenever the knife cast touches any of the owner's plate colliders, with the result.
-    public class KnifeAllCollidersNotYoursPatch : ModulePatch
-    {
-        private static readonly AccessTools.FieldRef<KnifeCollider, Player> _owner =
-            AccessTools.FieldRefAccess<KnifeCollider, Player>("Owner");
-
-        protected override MethodBase GetTargetMethod()
-        {
-            return AccessTools.Method(typeof(KnifeCollider), nameof(KnifeCollider.AllCollidersNotYours));
-        }
-
-        [PatchPostfix]
-        private static void PatchPostfix(KnifeCollider __instance, Collider hitCollider, bool __result)
-        {
-            if (!PluginConfig.EnableDiagnostics.Value) return;
-
-            Player owner = _owner(__instance);
-            if (owner == null) return;
-
-            if (PlateDump.IsOwnPlateCollider(owner.PlayerBones, hitCollider, out ArmorPlateCollider? plate))
-            {
-                bool isChild = plate != null && hitCollider.transform != plate.transform;
-                Logger.LogWarning($"[Diag] Knife cast of {PlateDump.Describe(owner)} touched OWN plate {plate?.ArmorPlateColliderType} ({(isChild ? "child" : "plate GO")} '{hitCollider.name}'), AllCollidersNotYours={__result}");
-            }
         }
     }
 }

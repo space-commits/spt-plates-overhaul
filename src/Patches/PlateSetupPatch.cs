@@ -9,8 +9,7 @@ using System.Reflection;
 namespace PlatesOverhaul.Patches
 {
     // Creates the custom plate types first (prefix), then builds the custom plate and armpit shapes for every player (local
-    // and bots) once their hit colliders are set up, then draws the gizmos so they show the final boxes. Kept apart from the
-    // diagnostic SetupHitCollidersPatch.
+    // and bots) once their hit colliders are set up, then draws the gizmos so they show the final boxes.
     public class PlateSetupPatch : ModulePatch
     {
         protected override MethodBase GetTargetMethod()

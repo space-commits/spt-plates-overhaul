@@ -34,14 +34,10 @@ namespace PlatesOverhaul
 
         void EnablePatches()
         {
-            //Diagnostics (log only)
-            new PlayerBonesAwakePatch().Enable();
-            new SetupHitCollidersPatch().Enable();
-            new SetArmorPlateCollidersStatePatch().Enable();
+            //Hit logging (log only)
             new PlateApplyHitPatch().Enable();
             new PlayerApplyShotPatch().Enable();
             new ArmorApplyDamagePatch().Enable();
-            new KnifeAllCollidersNotYoursPatch().Enable();
 
             //Plate shapes + debug visualisation
             new PlateSetupPatch().Enable();

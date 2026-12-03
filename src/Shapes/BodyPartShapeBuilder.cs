@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace PlatesOverhaul.Shapes
 {
-    // Turns PlateShapeStore.BodyPartShapes into colliders on a player's body parts (Realism/docs/Assembly/Body-Part-Colliders.md).
+    // Turns PlateShapeStore.BodyPartShapes into colliders on a player's body parts
     // Unlike plate boxes, these are extra BoxColliders on the body part's own GameObject, not child GameObjects: melee only
     // looks for the BallisticCollider on the hit collider's own GameObject, so a child box would never take melee damage.
     // Same GameObject also means the HitCollider layer, KnifeCollider's "own collider" check and the spirit pass just work.

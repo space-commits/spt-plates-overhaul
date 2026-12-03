@@ -8,7 +8,7 @@ using UnityEngine;
 
 namespace PlatesOverhaul.Diagnostics
 {
-    // Draws every plate BoxCollider as a coloured cube (see docs/implementation-plans/Plate-Collider-Gizmos.md).
+    // Draws every plate BoxCollider as a coloured cube.
     // Cubes are parented to the box, so they follow the bone and hide/destroy with the plate GameObject; no per-frame work.
     internal static class PlateGizmos
     {

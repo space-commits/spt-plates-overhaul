@@ -10,7 +10,7 @@ namespace PlatesOverhaul.Shapes
 {
     // Creates the plate GameObjects for the custom plate types (added to EArmorPlateCollider by the common-lib prepatcher).
     // The body prefab only has the 12 vanilla plates, so each custom type is a clone of a vanilla plate, made in a
-    // Player.SetupHitColliders prefix (docs/implementation-plans/New-Plate-Types.md, step 3):
+    // Player.SetupHitColliders prefix:
     // - The clone keeps the base plate's bone, local transform, ballistic values, BodyPartType/BodyPartColliderType and
     //   vanilla children; it is inactive like the original, so BodyPartCollider.Awake runs when EFT first activates it.
     // - PlayerBones.Awake has already run, so the clone is added to ArmorPlateColliders, ArmorPlateCollidersDict and
