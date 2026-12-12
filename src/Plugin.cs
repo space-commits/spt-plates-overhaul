@@ -5,7 +5,7 @@ using PlatesOverhaul.Shapes;
 
 namespace PlatesOverhaul
 {
-    [BepInDependency(RealismCommonLib.Plugin.MOD_GUID)]
+    [BepInDependency(RealismCommonLib.Plugin.MOD_GUID, "1.0.0")]
     [BepInPlugin(MOD_GUID, MOD_NAME, MOD_VERSION)]
     public class Plugin : BaseUnityPlugin
     {
