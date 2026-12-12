@@ -15,7 +15,6 @@ namespace PlatesOverhaul.Diagnostics
         private const float Alpha = 0.6f;
 
         private static readonly Dictionary<Player, List<GameObject>> _gizmos = new Dictionary<Player, List<GameObject>>();
-        private static bool _loggedShader;
 
         public static bool AnyOn => PluginConfig.ShowPlateGizmos.Value || PluginConfig.ShowBodyPartGizmos.Value;
 
@@ -54,13 +53,6 @@ namespace PlatesOverhaul.Diagnostics
 
                     GameObject cube = DebugGizmos.SingleObjects.VisualizeBoxCollider(box, box.name, ColorFor(plate, box));
                     cubes.Add(cube);
-
-                    if (!_loggedShader)
-                    {
-                        _loggedShader = true;
-                        Shader? shader = cube.GetComponent<Renderer>().sharedMaterial?.shader;
-                        Plugin.Log.LogInfo($"Plate gizmo shader: {(shader != null ? shader.name : "<none>")}");
-                    }
                 }
             }
         }
