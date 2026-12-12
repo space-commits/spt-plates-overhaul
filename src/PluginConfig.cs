@@ -16,7 +16,7 @@ namespace PlatesOverhaul
         {
             string debug = "Debug";
 
-            EnableDiagnostics = config.Bind(debug, "Enable Diagnostic Logging", true,
+            EnableDiagnostics = config.Bind(debug, "Enable Diagnostic Logging", false,
                 new ConfigDescription("Logs plate hits and every shot on a player or bot, with the armour that processed it."));
 
             ShowPlateGizmos = config.Bind(debug, "Show Plate Gizmos", false,
