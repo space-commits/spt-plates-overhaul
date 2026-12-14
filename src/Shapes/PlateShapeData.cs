@@ -10,6 +10,16 @@ namespace PlatesOverhaul.Shapes
     {
         public int version = 1;
         public Dictionary<string, PlateShape> plates = new Dictionary<string, PlateShape>();
+        // Body-part hitboxes (armpits), keyed by EBodyPartColliderType name.
+        public Dictionary<string, BodyPartShape> bodyParts = new Dictionary<string, BodyPartShape>();
+    }
+
+    // Boxes live on the body part's own GameObject (melee only finds the BodyPartCollider there), so they share its
+    // rotation: a box's rotation is ignored. Position is the BoxCollider centre in that GameObject's local space.
+    // Empty: keep the vanilla collider. Non-empty: these boxes replace it.
+    public class BodyPartShape
+    {
+        public List<BoxShape> boxes = new List<BoxShape>();
     }
 
     public class PlateShape

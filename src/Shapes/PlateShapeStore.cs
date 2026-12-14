@@ -14,6 +14,8 @@ namespace PlatesOverhaul.Shapes
 
         public static Dictionary<EArmorPlateCollider, PlateShape> Shapes { get; private set; } = new Dictionary<EArmorPlateCollider, PlateShape>();
 
+        public static Dictionary<EBodyPartColliderType, BodyPartShape> BodyPartShapes { get; private set; } = new Dictionary<EBodyPartColliderType, BodyPartShape>();
+
         public static string PluginDirectory => Path.GetDirectoryName(typeof(Plugin).Assembly.Location) ?? string.Empty;
 
         // The editor's "Shapes File Directory" if set, else the plugin folder.
@@ -30,6 +32,8 @@ namespace PlatesOverhaul.Shapes
         {
             var shapes = new Dictionary<EArmorPlateCollider, PlateShape>();
             Shapes = shapes;
+            var bodyParts = new Dictionary<EBodyPartColliderType, BodyPartShape>();
+            BodyPartShapes = bodyParts;
 
             string path = FilePath;
             if (!File.Exists(path))
@@ -49,9 +53,20 @@ namespace PlatesOverhaul.Shapes
                 return;
             }
 
-            if (file?.plates == null) return;
+            foreach (KeyValuePair<string, BodyPartShape> entry in file?.bodyParts ?? new Dictionary<string, BodyPartShape>())
+            {
+                if (!Enum.TryParse(entry.Key, out EBodyPartColliderType part) || !Enum.IsDefined(typeof(EBodyPartColliderType), part) || part == EBodyPartColliderType.None)
+                {
+                    Plugin.Log.LogWarning($"Plate shapes: unknown body part '{entry.Key}', skipped.");
+                    continue;
+                }
 
-            foreach (KeyValuePair<string, PlateShape> entry in file.plates)
+                BodyPartShape shape = entry.Value ?? new BodyPartShape();
+                shape.boxes = (shape.boxes ?? new List<BoxShape>()).Where(box => IsValid(entry.Key, box)).ToList();
+                bodyParts[part] = shape;
+            }
+
+            foreach (KeyValuePair<string, PlateShape> entry in file?.plates ?? new Dictionary<string, PlateShape>())
             {
                 if (!Enum.TryParse(entry.Key, out EArmorPlateCollider type) || !Enum.IsDefined(typeof(EArmorPlateCollider), type))
                 {
@@ -64,7 +79,7 @@ namespace PlatesOverhaul.Shapes
                 shapes[type] = shape;
             }
 
-            Plugin.Log.LogInfo($"Plate shapes loaded: {shapes.Count} type(s), {shapes.Values.Sum(s => s.boxes.Count)} box(es).");
+            Plugin.Log.LogInfo($"Plate shapes loaded: {shapes.Count} type(s), {shapes.Values.Sum(s => s.boxes.Count)} box(es); {bodyParts.Count} body part(s), {bodyParts.Values.Sum(s => s.boxes.Count)} box(es).");
         }
 
         public static void Save()
@@ -72,7 +87,16 @@ namespace PlatesOverhaul.Shapes
             var file = new PlateShapeFile();
             foreach (KeyValuePair<EArmorPlateCollider, PlateShape> entry in Shapes.OrderBy(e => (short)e.Key))
             {
-                file.plates[entry.Key.ToString()] = entry.Value;
+                // Rounded copy so the file stays readable; the in-memory shapes keep full precision.
+                file.plates[entry.Key.ToString()] = new PlateShape
+                {
+                    removeVanillaChildren = entry.Value.removeVanillaChildren,
+                    boxes = entry.Value.boxes.Select(RoundedCopy).ToList()
+                };
+            }
+            foreach (KeyValuePair<EBodyPartColliderType, BodyPartShape> entry in BodyPartShapes.OrderBy(e => (int)e.Key))
+            {
+                file.bodyParts[entry.Key.ToString()] = new BodyPartShape { boxes = entry.Value.boxes.Select(RoundedCopy).ToList() };
             }
 
             string path = FilePath;
@@ -98,6 +122,24 @@ namespace PlatesOverhaul.Shapes
             return shape;
         }
 
+        public static BodyPartShape GetOrCreate(EBodyPartColliderType part)
+        {
+            if (!BodyPartShapes.TryGetValue(part, out BodyPartShape shape))
+            {
+                shape = new BodyPartShape();
+                BodyPartShapes[part] = shape;
+            }
+            return shape;
+        }
+
+        private static BoxShape RoundedCopy(BoxShape box) => new BoxShape
+        {
+            name = box.name,
+            position = Round(box.position),
+            rotation = Round(box.rotation),
+            size = Round(box.size)
+        };
+
         private static bool IsValid(string type, BoxShape? box)
         {
             bool valid = box != null
@@ -106,6 +148,8 @@ namespace PlatesOverhaul.Shapes
             if (!valid) Plugin.Log.LogWarning($"Plate shapes: invalid box '{box?.name}' on {type} (needs 3-component position/rotation/size, size > 0), skipped.");
             return valid;
         }
+
+        private static float[] Round(float[] v) => v.Select(c => (float)Math.Round(c, 5)).ToArray();
 
         private static bool IsVector(float[]? v) => v != null && v.Length == 3 && v.All(c => !float.IsNaN(c) && !float.IsInfinity(c));
     }

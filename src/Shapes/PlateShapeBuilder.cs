@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace PlatesOverhaul.Shapes
 {
-    // Turns PlateShapeStore data into colliders on a player's plates (Realism/docs/Assembly/Armor-Plate-Colliders.md, Modding notes):
+    // Turns PlateShapeStore data into colliders on a player's plates:
     // new boxes are direct children of the plate GameObject, on its layer, registered in BodyPartCollidersHashSet, with no BaseBallistic,
     // so hits resolve to the plate and EFT's own SetActive on the plate turns them on and off.
     internal static class PlateShapeBuilder
@@ -145,7 +145,7 @@ namespace PlatesOverhaul.Shapes
             if (plate.Collider != null) plate.Collider.enabled = true;
         }
 
-        private static IEnumerable<Player> AlivePlayers()
+        public static IEnumerable<Player> AlivePlayers()
         {
             GameWorld gameWorld = Singleton<GameWorld>.Instance;
             if (gameWorld == null || gameWorld.AllAlivePlayersList == null) yield break;

@@ -5,7 +5,7 @@ using PlatesOverhaul.Shapes;
 
 namespace PlatesOverhaul
 {
-    [BepInDependency(RealismCommonLib.Plugin.MOD_GUID)]
+    [BepInDependency(RealismCommonLib.Plugin.MOD_GUID, "1.0.0")]
     [BepInPlugin(MOD_GUID, MOD_NAME, MOD_VERSION)]
     public class Plugin : BaseUnityPlugin
     {
@@ -22,6 +22,11 @@ namespace PlatesOverhaul
             Log = Logger;
 
             PluginConfig.InitConfigBindings(Config);
+            if (!CustomPlates.PrepatcherInstalled)
+            {
+                Log.LogWarning("spt-realism-common-lib-prepatch.dll is not in BepInEx/patchers: the custom plate types are not real EArmorPlateCollider members, so the game will not accept them by name.");
+            }
+            CustomPlates.AddZoneLabels();
             PlateShapeStore.Load();
 
             EnablePatches();
@@ -29,14 +34,10 @@ namespace PlatesOverhaul
 
         void EnablePatches()
         {
-            //Diagnostics (log only)
-            new PlayerBonesAwakePatch().Enable();
-            new SetupHitCollidersPatch().Enable();
-            new SetArmorPlateCollidersStatePatch().Enable();
+            //Hit logging (log only)
             new PlateApplyHitPatch().Enable();
             new PlayerApplyShotPatch().Enable();
             new ArmorApplyDamagePatch().Enable();
-            new KnifeAllCollidersNotYoursPatch().Enable();
 
             //Plate shapes + debug visualisation
             new PlateSetupPatch().Enable();
